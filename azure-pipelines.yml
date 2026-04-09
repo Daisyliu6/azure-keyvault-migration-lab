@@ -1,0 +1,25 @@
+trigger:
+- main
+
+variables:
+  - group: "govtest-variable-group" 
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+- task: AzureKeyVault@2
+  displayName: 'Retrieve Secrets from Azure Key Vault'
+  inputs:
+    azureSubscription: 'govtest-service-connection'
+    KeyVaultName: '$(govtest_key_vault_name)'       
+    SecretsFilter: 'db-admin-password'              
+    RunAsPreJob: false
+
+- script: |
+    echo "Deployment started for service: $(govtest_service_name)"
+    ./deploy-app.sh --db-pwd "$DB_PASSWORD"
+  displayName: 'Execute Secure Deployment'
+  env:
+    DB_PASSWORD: $(db-admin-password)
+    SERVICE_NAME: $(govtest_service_name)
